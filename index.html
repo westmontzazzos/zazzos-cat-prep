@@ -273,13 +273,13 @@ body{background:#fff;color:#161616}
     <label>Name<input id="nm" autocomplete="name" autocapitalize="words"></label>
     <label>PIN (4 numbers)<input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></label>
     <div class="err" id="err"></div>
-    <div class="two"><button type="button" class="btn" id="inBtn">Sign in</button><button type="button" class="btn ghost" id="newBtn">New here</button></div>
+    <button type="button" class="btn" id="inBtn" style="width:100%;min-height:48px">Sign in</button>
   </div>
 </section>
 
 <section class="screen" id="s-list"><div id="out"></div></section>
 
-<nav class="dock"><span></span><span class="ver">v1.1 · Dec 10</span><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><span></span><span class="ver">v1.2 · Dec 10</span><button id="dRef" aria-label="Refresh">↻</button></nav>
 <div class="hint" id="hint" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -304,13 +304,10 @@ $('#inBtn').addEventListener('click',async()=>{const[e,n,ph]=await check();if(e)
   const{data,error}=await db.from('cat_prep_staff').select('id,name,pin_hash').eq('store',st).ilike('name',n);
   if(error){$('#err').textContent='Could not connect. Try again.';return}
   const u=(data||[]).find(x=>x.name.toLowerCase()===n.toLowerCase());
-  if(!u){$('#err').textContent='No one by that name at '+st+'. Tap New here.';return}
-  if(u.pin_hash!==ph){$('#err').textContent='Wrong PIN.';return}
-  me={id:u.id,name:u.name,store:st};store('catprep-me',me);start()});
-$('#newBtn').addEventListener('click',async()=>{const[e,n,ph]=await check();if(e){$('#err').textContent=e;return}
-  const{data,error}=await db.from('cat_prep_staff').insert({store:st,name:n,pin_hash:ph}).select('id,name').single();
-  if(error){$('#err').textContent=/duplicate|unique/i.test(error.message)?'That name is already signed up at '+st+'. Tap Sign in.':'Could not connect. Try again.';return}
-  me={id:data.id,name:data.name,store:st};store('catprep-me',me);start()});
+  if(u){me={id:u.id,name:u.name,store:st};store('catprep-me',me);start();return}
+  const r=await db.from('cat_prep_staff').insert({store:st,name:n,pin_hash:ph}).select('id,name').single();
+  if(r.error){$('#err').textContent='Could not connect. Try again.';return}
+  me={id:r.data.id,name:r.data.name,store:st};store('catprep-me',me);start()});
 $('#outBtn').addEventListener('click',()=>{me=null;store('catprep-me',null);if(chan){db.removeChannel(chan);chan=null}start()});
 function start(){$('#err').textContent='';
   if(!me){show('s-in');$('#outBtn').hidden=true;$('#sub').textContent='Sign in';$('#nm').value='';$('#pin').value='';setSt('');return}
