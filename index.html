@@ -305,6 +305,8 @@ body{background:#fff;color:#161616}
 .bx.armed{background:var(--red);border-color:var(--red)}
 .pi.done .bx{background:var(--ink);border-color:var(--ink)}
 .pi.done .bx.armed{background:var(--red);border-color:var(--red)}
+.pday>h3{padding:0}.pday .dhd{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;padding:14px;cursor:pointer;color:#fff;font:inherit}.pday .dcnt{font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;letter-spacing:0;display:flex;gap:10px;align-items:center}
+.pday.no>h3{background:#E31010}.pday.ok>h3{background:#1E8449}.pday>h3,.pday>h3 *{color:#fff}
 .hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--blk);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;z-index:30;white-space:nowrap}
 #out .bday{margin:0}#out{padding-top:12px}.fcard,#s-in .pick{max-width:760px}#s-in{max-width:784px;margin:0 auto}
 .bday>h3{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px;margin:0}
@@ -331,7 +333,7 @@ body{background:#fff;color:#161616}
 
 <section class="screen" id="s-list"><div class="bdw" id="out"></div></section>
 
-<nav class="dock"><span></span><span class="ver">v1.3 · Dec 10</span><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><span></span><span class="ver" id="verTxt">v1.4 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <div class="hint" id="hint" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -344,7 +346,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
-let me=store('catprep-me');let st='';let ITEMS=[],STAFF={};let armed=null,armT=null,lastTap={id:null,t:0},chan=null;
+let me=store('catprep-me');const OPEN=new Set();let hidePz=!!store('catprep-hidepz');let st='';let ITEMS=[],STAFF={};let armed=null,armT=null,lastTap={id:null,t:0},chan=null;
 async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const clean=s=>String(s||'').trim().replace(/\s+/g,' ');
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
@@ -362,8 +364,8 @@ $('#inBtn').addEventListener('click',async()=>{const[e,n,ph]=await check();if(e)
   me={id:r.data.id,name:r.data.name,store:st};store('catprep-me',me);start()});
 $('#outBtn').addEventListener('click',()=>{me=null;store('catprep-me',null);if(chan){db.removeChannel(chan);chan=null}start()});
 function start(){$('#err').textContent='';
-  if(!me){show('s-in');$('#outBtn').hidden=true;$('#sub').textContent='Sign in';$('#nm').value='';$('#pin').value='';setSt('');return}
-  show('s-list');$('#outBtn').hidden=false;$('#sub').textContent=me.name+' · '+me.store;load();
+  if(!me){show('s-in');$('#outBtn').hidden=true;$('#dockPz').hidden=true;$('#verTxt').hidden=false;$('#sub').textContent='Sign in';$('#nm').value='';$('#pin').value='';setSt('');return}
+  show('s-list');$('#outBtn').hidden=false;$('#dockPz').hidden=false;$('#verTxt').hidden=true;$('#hidePz').checked=hidePz;$('#sub').textContent=me.name+' · '+me.store;load();
   if(!chan)chan=db.channel('prep').on('postgres_changes',{event:'*',schema:'public',table:'cat_prep_items'},()=>load()).on('postgres_changes',{event:'*',schema:'public',table:'cat_prep_staff'},()=>load()).subscribe()}
 async function load(){const today=key(new Date());
   const[a,b]=await Promise.all([db.from('cat_prep_items').select('id,prep_date,item,qty,assigned_to,done_at,done_by,prev_qty,changed_at').eq('store',me.store).gte('prep_date',today).order('prep_date').order('item'),
@@ -372,16 +374,18 @@ async function load(){const today=key(new Date());
   if(!(b.data||[]).some(x=>x.id===me.id)){me=null;store('catprep-me',null);start();return}
   ITEMS=a.data||[];STAFF={};(b.data||[]).forEach(x=>STAFF[x.id]=x.name);render()}
 const when=s=>{const d=new Date(s);return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
-function render(){const days={};ITEMS.forEach(r=>(days[r.prep_date]=days[r.prep_date]||[]).push(r));const ks=Object.keys(days).sort();
+const isPz=r=>/^pizza\b/i.test(r.item);
+function render(){const days={};ITEMS.filter(r=>!(hidePz&&isPz(r))).forEach(r=>(days[r.prep_date]=days[r.prep_date]||[]).push(r));const ks=Object.keys(days).sort();
   if(!ks.length){$('#out').innerHTML='<div class="empty" style="padding:30px 16px">Nothing to prep yet.</div>';return}
-  $('#out').innerHTML=ks.map(k=>{const rs=days[k],dn=rs.filter(r=>r.done_at).length;
+  $('#out').innerHTML=ks.map(k=>{const rs=days[k],dn=rs.filter(r=>r.done_at).length,all=dn===rs.length,op=OPEN.has(k);
     const lbl=new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
-    return `<section class="bday"><h3><span>${esc(lbl)}</span><small>${dn} of ${rs.length} done</small></h3>${rs.map(r=>{const mine=r.assigned_to===me.id;
-      const sub=r.done_at?`<small>Done by ${esc(STAFF[r.done_by]||'—')} · ${esc(when(r.done_at))}</small>`:`<small>${r.assigned_to?esc(STAFF[r.assigned_to]||'—'):'Not assigned'}</small>`;
+    return `<section class="bday pday ${all?'ok':'no'}"><h3><button type="button" class="dhd" data-day="${k}" aria-expanded="${op}"><span>${esc(lbl)}</span><span class="dcnt">${dn} of ${rs.length} done <span class="car">${op?'▴':'▾'}</span></span></button></h3>${op?rs.map(r=>{
+      const sub=r.done_at?`<small>Done by ${esc(STAFF[r.done_by]||'—')} · ${esc(when(r.done_at))}</small>`:(r.assigned_to?`<small>${esc(STAFF[r.assigned_to]||'—')}</small>`:'');
       const ch=r.prev_qty!=null&&r.changed_at?`<small class="ch">Changed from ${esc(r.prev_qty)}</small>`:'';
-      return `<div class="pi${r.done_at?' done':''}${mine?' mine':' other'}" data-row="${r.id}"><div><span class="nm">${esc(r.item)}</span>${sub}${ch}</div><span class="q">${esc(r.qty)}</span><button type="button" class="bx${armed===r.id?' armed':''}" data-bx="${r.id}" ${mine?'':'disabled'} aria-label="Mark ${esc(r.item)}">${r.done_at?'✓':''}</button></div>`}).join('')}</section>`}).join('')}
+      return `<div class="pi${r.done_at?' done':''}" data-row="${r.id}"><div><span class="nm">${esc(r.item)}</span>${sub}${ch}</div><span class="q">${esc(r.qty)}</span><button type="button" class="bx${armed===r.id?' armed':''}" data-bx="${r.id}" aria-label="Mark ${esc(r.item)}">${r.done_at?'✓':''}</button></div>`}).join(''):''}</section>`}).join('')}
 function hint(t){$('#hint').textContent=t;$('#hint').hidden=!t}
 $('#out').addEventListener('click',async e=>{
+  const dh=e.target.closest('[data-day]');if(dh){const k=dh.dataset.day;OPEN.has(k)?OPEN.delete(k):OPEN.add(k);render();return}
   const bx=e.target.closest('[data-bx]');
   if(bx){if(bx.disabled)return;armed=armed===bx.dataset.bx?null:bx.dataset.bx;clearTimeout(armT);
     if(armed){const r=ITEMS.find(x=>x.id===armed);hint(r&&r.done_at?'Double-tap the item to undo':'Double-tap the item to complete');armT=setTimeout(()=>{armed=null;hint('');render()},8000)}else hint('');
@@ -389,10 +393,11 @@ $('#out').addEventListener('click',async e=>{
   const row=e.target.closest('[data-row]');if(!row)return;const id=row.dataset.row,now=Date.now();
   if(lastTap.id===id&&now-lastTap.t<450){lastTap={id:null,t:0};
     if(armed!==id){hint('Tap the box first');setTimeout(()=>hint(''),2000);return}
-    const r=ITEMS.find(x=>x.id===id);if(!r||r.assigned_to!==me.id)return;armed=null;clearTimeout(armT);hint('');
+    const r=ITEMS.find(x=>x.id===id);if(!r)return;armed=null;clearTimeout(armT);hint('');
     const up=r.done_at?{done_at:null,done_by:null,updated_at:new Date().toISOString()}:{done_at:new Date().toISOString(),done_by:me.id,updated_at:new Date().toISOString()};
     Object.assign(r,up);render();const{error}=await db.from('cat_prep_items').update(up).eq('id',id);if(error){hint('Not saved. Try again.');setTimeout(()=>hint(''),2500);load()}}
   else lastTap={id,t:now}});
+$('#hidePz').addEventListener('change',()=>{hidePz=$('#hidePz').checked;store('catprep-hidepz',hidePz);render()});
 $('#dRef').addEventListener('click',()=>{if(me)load();else start()});
 start();
 }
