@@ -279,7 +279,7 @@ body{background:#fff;color:#161616}
 
 <section class="screen" id="s-list"><div id="out"></div></section>
 
-<nav class="dock"><span></span><span class="ver">v1.0 · Dec 10</span><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><span></span><span class="ver">v1.1 · Dec 10</span><button id="dRef" aria-label="Refresh">↻</button></nav>
 <div class="hint" id="hint" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -299,7 +299,7 @@ function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.to
 function setSt(s){st=s;document.querySelectorAll('#stPick .tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===s))}
 $('#stPick').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(b)setSt(b.dataset.st)});
 async function check(){const n=clean($('#nm').value),p=$('#pin').value.trim();
-  if(!st)return['Pick your store.'];if(!n)return['Type your name.'];if(!/^\d{4}$/.test(p))return['PIN must be 4 numbers.'];return[null,n,await hash(st+'|'+n.toLowerCase()+'|'+p)]}
+  if(!st)return['Pick your store.'];if(!n)return['Type your name.'];if(p!=='2026')return['Wrong PIN.'];return[null,n,await hash(st+'|'+n.toLowerCase()+'|'+p)]}
 $('#inBtn').addEventListener('click',async()=>{const[e,n,ph]=await check();if(e){$('#err').textContent=e;return}
   const{data,error}=await db.from('cat_prep_staff').select('id,name,pin_hash').eq('store',st).ilike('name',n);
   if(error){$('#err').textContent='Could not connect. Try again.';return}
