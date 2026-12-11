@@ -322,10 +322,9 @@ body{background:#fff;color:#161616}
     <button type="button" class="tile" data-st="Darien"><b>Darien</b></button>
     <button type="button" class="tile" data-st="Westmont"><b>Westmont</b></button>
   </div>
-  <p class="lead">2. Your name and PIN</p>
+  <p class="lead">2. Your name</p>
   <div class="fcard">
     <label>Name<input id="nm" autocomplete="name" autocapitalize="words"></label>
-    <label>PIN (4 numbers)<input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></label>
     <div class="err" id="err"></div>
     <button type="button" class="btn" id="inBtn" style="width:100%;min-height:48px">Sign in</button>
   </div>
@@ -333,7 +332,7 @@ body{background:#fff;color:#161616}
 
 <section class="screen" id="s-list"><div class="bdw" id="out"></div></section>
 
-<nav class="dock"><span></span><span class="ver" id="verTxt">v1.5 · Dec 10</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><span></span><span class="ver" id="verTxt">v1.6 · Dec 11</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <div class="hint" id="hint" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -352,8 +351,8 @@ const clean=s=>String(s||'').trim().replace(/\s+/g,' ');
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
 function setSt(s){st=s;document.querySelectorAll('#stPick .tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===s))}
 $('#stPick').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(b)setSt(b.dataset.st)});
-async function check(){const n=clean($('#nm').value),p=$('#pin').value.trim();
-  if(!st)return['Pick your store.'];if(!n)return['Type your name.'];if(p!=='2026')return['Wrong PIN.'];return[null,n,await hash(st+'|'+n.toLowerCase()+'|'+p)]}
+async function check(){const n=clean($('#nm').value),p='2026';
+  if(!st)return['Pick your store.'];if(!n)return['Type your name.'];return[null,n,await hash(st+'|'+n.toLowerCase()+'|'+p)]}
 $('#inBtn').addEventListener('click',async()=>{const[e,n,ph]=await check();if(e){$('#err').textContent=e;return}
   const{data,error}=await db.from('cat_prep_staff').select('id,name,pin_hash').eq('store',st).ilike('name',n);
   if(error){$('#err').textContent='Could not connect. Try again.';return}
@@ -364,7 +363,7 @@ $('#inBtn').addEventListener('click',async()=>{const[e,n,ph]=await check();if(e)
   me={id:r.data.id,name:r.data.name,store:st};store('catprep-me',me);start()});
 $('#outBtn').addEventListener('click',()=>{me=null;store('catprep-me',null);if(chan){db.removeChannel(chan);chan=null}start()});
 function start(){$('#err').textContent='';
-  if(!me){show('s-in');$('#outBtn').hidden=true;$('#dockPz').hidden=true;$('#verTxt').hidden=false;$('#sub').textContent='Sign in';$('#nm').value='';$('#pin').value='';setSt('');return}
+  if(!me){show('s-in');$('#outBtn').hidden=true;$('#dockPz').hidden=true;$('#verTxt').hidden=false;$('#sub').textContent='Sign in';$('#nm').value='';setSt('');return}
   show('s-list');$('#outBtn').hidden=false;$('#dockPz').hidden=false;$('#verTxt').hidden=true;$('#hidePz').checked=hidePz;$('#sub').textContent=me.name+' · '+me.store;load();
   if(!chan)chan=db.channel('prep').on('postgres_changes',{event:'*',schema:'public',table:'cat_prep_items'},()=>load()).on('postgres_changes',{event:'*',schema:'public',table:'cat_prep_staff'},()=>load()).subscribe()}
 async function load(){const today=key(new Date());
