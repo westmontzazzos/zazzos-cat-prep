@@ -335,7 +335,7 @@ html,body,.pi,.pi *{touch-action:manipulation}
 
 <section class="screen" id="s-list"><div class="bdw" id="out"></div></section>
 
-<nav class="dock"><span></span><span class="ver" id="verTxt">v1.8 · Dec 11</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><span></span><span class="ver" id="verTxt">v1.9 · Dec 11</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <div class="hint" id="hint" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -406,7 +406,7 @@ $('#out').addEventListener('click',async e=>{
   if(lastTap.id===id&&now-lastTap.t<450){lastTap={id:null,t:0};
     if(armed!==id){hint('Tap the box first');setTimeout(()=>hint(''),2000);return}
     const r=ITEMS.find(x=>x.id===id);if(!r)return;armed=null;clearTimeout(armT);hint('');
-    const up=r.done_at?{done_at:null,done_by:null,updated_at:new Date().toISOString()}:{done_at:new Date().toISOString(),done_by:me.id,updated_at:new Date().toISOString()};
+    const up=r.done_at?{done_at:null,done_by:null,verified_at:null,verified_by:null,updated_at:new Date().toISOString()}:{done_at:new Date().toISOString(),done_by:me.id,updated_at:new Date().toISOString()};
     Object.assign(r,up);render();const{error}=await db.from('cat_prep_items').update(up).eq('id',id);if(error){hint('Not saved. Try again.');setTimeout(()=>hint(''),2500);load()}}
   else lastTap={id,t:now}});
 $('#hidePz').addEventListener('change',()=>{hidePz=$('#hidePz').checked;store('catprep-hidepz',hidePz);render()});
