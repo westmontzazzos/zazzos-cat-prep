@@ -335,7 +335,7 @@ html,body,.pi,.pi *{touch-action:manipulation}
 
 <section class="screen" id="s-list"><div class="bdw" id="out"></div></section>
 
-<nav class="dock"><span></span><span class="ver" id="verTxt">v1.9 · Dec 11</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><span></span><span class="ver" id="verTxt">v1.10 · Dec 11</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <div class="hint" id="hint" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -380,11 +380,11 @@ function start(){$('#err').textContent='';
   show('s-list');$('#outBtn').hidden=false;$('#dockPz').hidden=false;$('#verTxt').hidden=true;$('#hidePz').checked=hidePz;$('#sub').textContent=me.name+' · '+me.store;load();
   if(!chan)chan=db.channel('prep').on('postgres_changes',{event:'*',schema:'public',table:'cat_prep_items'},()=>load()).on('postgres_changes',{event:'*',schema:'public',table:'cat_prep_staff'},()=>load()).subscribe()}
 async function load(){const today=key(new Date());
-  const[a,b]=await Promise.all([db.from('cat_prep_items').select('id,prep_date,item,qty,assigned_to,done_at,done_by,prev_qty,changed_at').eq('store',me.store).gte('prep_date',today).order('prep_date').order('item'),
+  const[a,b]=await Promise.all([db.from('cat_prep_items').select('id,prep_date,item,qty,assigned_to,done_at,done_by,prev_qty,changed_at,verified_at,verified_by').eq('store',me.store).gte('prep_date',today).order('prep_date').order('item'),
     db.from('cat_prep_staff').select('id,name').eq('store',me.store)]);
   if(a.error||b.error){$('#out').innerHTML='<div class="empty" style="padding:30px 16px">Could not load. Tap ↻ to try again.</div>';return}
   if(!(b.data||[]).some(x=>x.id===me.id)){me=null;store('catprep-me',null);start();return}
-  ITEMS=a.data||[];STAFF={};(b.data||[]).forEach(x=>STAFF[x.id]=x.name);render()}
+  ITEMS=(a.data||[]).map(r=>!r.done_at&&r.verified_at?{...r,done_at:r.verified_at,mgr:r.verified_by}:r);STAFF={};(b.data||[]).forEach(x=>STAFF[x.id]=x.name);render()}
 const when=s=>{const d=new Date(s);return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
 const isPz=r=>/^pizza\b/i.test(r.item);
 function render(){const days={};ITEMS.filter(r=>!(hidePz&&isPz(r))).forEach(r=>(days[r.prep_date]=days[r.prep_date]||[]).push(r));const ks=Object.keys(days).sort();
@@ -392,7 +392,7 @@ function render(){const days={};ITEMS.filter(r=>!(hidePz&&isPz(r))).forEach(r=>(
   $('#out').innerHTML=ks.map(k=>{const rs=days[k],dn=rs.filter(r=>r.done_at).length,all=dn===rs.length,op=OPEN.has(k);
     const lbl=new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
     return `<section class="bday pday ${all?'ok':'no'}"><h3><button type="button" class="dhd" data-day="${k}" aria-expanded="${op}"><span>${esc(lbl)}</span><span class="dcnt">${dn} of ${rs.length} done <span class="car">${op?'▴':'▾'}</span></span></button></h3>${op?rs.map(r=>{
-      const sub=r.done_at?`<small>Done by ${esc(STAFF[r.done_by]||'—')} · ${esc(when(r.done_at))}</small>`:(r.assigned_to?`<small>${esc(STAFF[r.assigned_to]||'—')}</small>`:'');
+      const sub=r.done_at?`<small>Done by ${esc(r.mgr||STAFF[r.done_by]||'—')} · ${esc(when(r.done_at))}</small>`:(r.assigned_to?`<small>${esc(STAFF[r.assigned_to]||'—')}</small>`:'');
       const ch=r.prev_qty!=null&&r.changed_at?`<small class="ch">Changed from ${esc(r.prev_qty)}</small>`:'';
       return `<div class="pi${r.done_at?' done':''}" data-row="${r.id}"><div><span class="nm">${esc(r.item)}</span>${sub}${ch}</div><span class="q">${esc(r.qty)}</span><button type="button" class="bx${armed===r.id?' armed':''}" data-bx="${r.id}" aria-label="Mark ${esc(r.item)}">${r.done_at?'✓':''}</button></div>`}).join(''):''}</section>`}).join('')}
 function hint(t){$('#hint').textContent=t;$('#hint').hidden=!t}
