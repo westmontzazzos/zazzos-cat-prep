@@ -312,6 +312,14 @@ html,body,.pi,.pi *{touch-action:manipulation}
 .hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--blk);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;z-index:30;white-space:nowrap}
 #out .bday{margin:0}#out.bdw{grid-template-columns:1fr;max-width:900px;margin:0 auto}#out{padding-top:12px}.fcard,#s-in .pick{max-width:760px}#s-in{max-width:784px;margin:0 auto}
 .bday>h3{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px;margin:0}
+.tabs{display:grid;grid-template-columns:1fr 1fr;margin:12px 12px 0}.tabs button{justify-content:center;text-align:center}
+@media(min-width:900px){.tabs{max-width:876px;margin:12px auto 0}}
+.stk{padding:12px 14px;border-top:1px solid var(--line)}.stk:first-of-type{border-top:0}
+.stk.n1{background:#FFF176}.stk.n2{background:#FFB74D}
+.stk .th{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:15px}.stk .th span:last-child{font-weight:600;color:var(--mut);font-size:13px;white-space:nowrap}
+.stk .hl{font-size:13px;color:var(--ink);margin-top:4px;line-height:1.35}
+.stk table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}.stk td{padding:4px 0;vertical-align:top;border-top:1px solid var(--line)}
+.stk td.n{width:38px;font-family:'DM Mono',monospace;font-weight:500}.stk td small{display:block;color:var(--mut);font-size:12.5px}
 </style></head><body>
 <header class="top">
   <div class="hd"><img class="logo" src="zazzos-logo.png" alt="Zazzo's Pizza &amp; Catering"><div><h1 id="ttl">Cat Prep</h1><div class="sub" id="sub">Sign in</div></div></div>
@@ -333,9 +341,9 @@ html,body,.pi,.pi *{touch-action:manipulation}
   </div>
 </section>
 
-<section class="screen" id="s-list"><div class="bdw" id="out"></div></section>
+<section class="screen" id="s-list"><div class="seg tabs" id="tabs"><button type="button" data-v="prep">Prep</button><button type="button" data-v="tickets">Tickets</button></div><div class="bdw" id="out"></div></section>
 
-<nav class="dock"><span></span><span class="ver" id="verTxt">v1.11 · Dec 12</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><span></span><span class="ver" id="verTxt">v1.12 · Dec 12</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <div class="hint" id="hint" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -348,7 +356,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
-let me=store('catprep-me');const OPEN=new Set();let hidePz=!!store('catprep-hidepz');let st='';let ITEMS=[],STAFF={};let armed=null,armT=null,lastTap={id:null,t:0},chan=null;
+let me=store('catprep-me');let view=store('catprep-view')||'prep',TK=[];const TOPEN=new Set();const OPEN=new Set();let hidePz=!!store('catprep-hidepz');let st='';let ITEMS=[],STAFF={};let armed=null,armT=null,lastTap={id:null,t:0},chan=null;
 async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const clean=s=>String(s||'').trim().replace(/\s+/g,' ');
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
@@ -377,17 +385,31 @@ $('#inBtn').addEventListener('click',async()=>{
 $('#outBtn').addEventListener('click',()=>{me=null;store('catprep-me',null);if(chan){db.removeChannel(chan);chan=null}start()});
 function start(){$('#err').textContent='';
   if(!me){show('s-in');$('#outBtn').hidden=true;$('#dockPz').hidden=true;$('#verTxt').hidden=false;$('#sub').textContent='Sign in';$('#nm').value='';setSt('');return}
-  show('s-list');$('#outBtn').hidden=false;$('#dockPz').hidden=false;$('#verTxt').hidden=true;$('#hidePz').checked=hidePz;$('#sub').textContent=me.name+' · '+me.store;load();
+  show('s-list');$('#outBtn').hidden=false;$('#dockPz').hidden=view!=='prep';$('#verTxt').hidden=true;$('#hidePz').checked=hidePz;$('#sub').textContent=me.name+' · '+me.store;load();
   if(!chan)chan=db.channel('prep').on('postgres_changes',{event:'*',schema:'public',table:'cat_prep_items'},()=>load()).on('postgres_changes',{event:'*',schema:'public',table:'cat_prep_staff'},()=>load()).subscribe()}
 async function load(){const today=key(new Date());
   const[a,b]=await Promise.all([db.from('cat_prep_items').select('id,prep_date,item,qty,assigned_to,done_at,done_by,prev_qty,changed_at,verified_at,verified_by').eq('store',me.store).gte('prep_date',today).order('prep_date').order('item'),
     db.from('cat_prep_staff').select('id,name').eq('store',me.store)]);
   if(a.error||b.error){$('#out').innerHTML='<div class="empty" style="padding:30px 16px">Could not load. Tap ↻ to try again.</div>';return}
   if(!(b.data||[]).some(x=>x.id===me.id)){me=null;store('catprep-me',null);start();return}
+  {const e=new Date();e.setDate(e.getDate()+6);const t=await db.from('catering_orders').select('id,ticket,event_date,event_time,order_type,customer,notes,items,created_at').eq('location',me.store).gte('event_date',today).lte('event_date',key(e)).order('event_date').order('event_time');
+    TK=(t.data||[]).filter(o=>!(o.items||[]).some(i=>i&&i.__cancel))}
   ITEMS=(a.data||[]).map(r=>!r.done_at&&r.verified_at?{...r,done_at:r.verified_at,mgr:r.verified_by}:r);STAFF={};(b.data||[]).forEach(x=>STAFF[x.id]=x.name);render()}
 const when=s=>{const d=new Date(s);return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
 const isPz=r=>/^pizza\b/i.test(r.item);
-function render(){const days={};ITEMS.filter(r=>!(hidePz&&isPz(r))).forEach(r=>(days[r.prep_date]=days[r.prep_date]||[]).push(r));const ks=Object.keys(days).sort();
+function renderTk(){const days={};TK.forEach(o=>(days[o.event_date]=days[o.event_date]||[]).push(o));const ks=Object.keys(days).sort();
+  if(!ks.length){$('#out').innerHTML='<div class="empty" style="padding:30px 16px">No tickets in the next 7 days.</div>';return}
+  const dk=d=>key(new Date(d)),tdy=dk(Date.now()),yd=dk(Date.now()-864e5);
+  const ft=t=>{if(!t)return '';const[h,m]=t.split(':');const H=+h;return (H%12||12)+':'+m+(H<12?'am':'pm')};
+  $('#out').innerHTML=ks.map(k=>{const os=days[k],op=TOPEN.has(k);const lbl=new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    return `<section class="bday tday"><h3><button type="button" class="dhd" data-tday="${k}" aria-expanded="${op}"><span>${esc(lbl)}</span><span class="dcnt">${os.length} ticket${os.length===1?'':'s'} <span class="car">${op?'▴':'▾'}</span></span></button></h3>${op?os.map(o=>{
+      const its=(o.items||[]).filter(i=>i&&!Object.keys(i).some(x=>x.startsWith('__')));const tl=((o.items||[]).find(i=>i&&i.__ticket)||{}).__ticket||[];
+      const d1=tl.findIndex(l=>/^-{5}/.test(l));const head=(d1>0?tl.slice(0,d1):[]).filter((l,i)=>i>0&&!/^(print|required):|^\*{3}|\d+\.\d{2}|\(balance|\*{4}/i.test(l));
+      const cold=/cold\s*order/i.test(tl.join(' ')+' '+(o.notes||''));const ca=o.created_at?dk(o.created_at):'',nw=ca===tdy?' n1':ca===yd?' n2':'';
+      return `<div class="stk${nw}"><div class="th"><span>${cold?'❄ ':''}#${esc(o.ticket)} · ${esc(ft(o.event_time))}</span><span>${esc(o.order_type||'')}</span></div>
+        ${head.length?`<div class="hl">${head.map(esc).join('<br>')}</div>`:(o.customer?`<div class="hl">${esc(o.customer)}</div>`:'')}${o.notes?`<div class="hl">${esc(o.notes)}</div>`:''}
+        <table>${its.map(i=>`<tr><td class="n">${esc(i.qty??'')}</td><td><b>${esc(i.name||'')}</b>${i.more?' '+esc(i.more):''}${(i.mods||[]).length?`<small>${i.mods.map(m=>'+ '+esc(m)).join('<br>')}</small>`:''}${i.note?`<small>${esc(i.note)}</small>`:''}</td></tr>`).join('')}</table></div>`}).join(''):''}</section>`}).join('')}
+function render(){document.querySelectorAll('#tabs [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));$('#dockPz').hidden=!me||view!=='prep';if(view==='tickets'){renderTk();return}const days={};ITEMS.filter(r=>!(hidePz&&isPz(r))).forEach(r=>(days[r.prep_date]=days[r.prep_date]||[]).push(r));const ks=Object.keys(days).sort();
   if(!ks.length){$('#out').innerHTML='<div class="empty" style="padding:30px 16px">Nothing to prep yet.</div>';return}
   $('#out').innerHTML=ks.map(k=>{const rs=days[k],nz=rs.filter(r=>!isPz(r)),dn=nz.filter(r=>r.done_at).length,all=dn===nz.length,op=OPEN.has(k);
     const lbl=new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
@@ -397,6 +419,7 @@ function render(){const days={};ITEMS.filter(r=>!(hidePz&&isPz(r))).forEach(r=>(
       return `<div class="pi${r.done_at?' done':''}" data-row="${r.id}"><div><span class="nm">${esc(r.item)}</span>${sub}${ch}</div><span class="q">${esc(r.qty)}</span><button type="button" class="bx${armed===r.id?' armed':''}" data-bx="${r.id}" aria-label="Mark ${esc(r.item)}">${r.done_at?'✓':''}</button></div>`}).join(''):''}</section>`}).join('')}
 function hint(t){$('#hint').textContent=t;$('#hint').hidden=!t}
 $('#out').addEventListener('click',async e=>{
+  const td=e.target.closest('[data-tday]');if(td){const k=td.dataset.tday;TOPEN.has(k)?TOPEN.delete(k):TOPEN.add(k);render();return}
   const dh=e.target.closest('[data-day]');if(dh){const k=dh.dataset.day;OPEN.has(k)?OPEN.delete(k):OPEN.add(k);render();return}
   const bx=e.target.closest('[data-bx]');
   if(bx){if(bx.disabled)return;armed=armed===bx.dataset.bx?null:bx.dataset.bx;clearTimeout(armT);
@@ -409,6 +432,7 @@ $('#out').addEventListener('click',async e=>{
     const up=r.done_at?{done_at:null,done_by:null,verified_at:null,verified_by:null,updated_at:new Date().toISOString()}:{done_at:new Date().toISOString(),done_by:me.id,updated_at:new Date().toISOString()};
     Object.assign(r,up);render();const{error}=await db.from('cat_prep_items').update(up).eq('id',id);if(error){hint('Not saved. Try again.');setTimeout(()=>hint(''),2500);load()}}
   else lastTap={id,t:now}});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;store('catprep-view',view);render()});
 $('#hidePz').addEventListener('change',()=>{hidePz=$('#hidePz').checked;store('catprep-hidepz',hidePz);render()});
 $('#dRef').addEventListener('click',()=>{if(me)load();else start()});
 start();
