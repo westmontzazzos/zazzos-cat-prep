@@ -315,7 +315,7 @@ html,body,.pi,.pi *{touch-action:manipulation}
 .tabs{display:grid;grid-template-columns:1fr 1fr;margin:12px 12px 0}.tabs button{justify-content:center;text-align:center}
 @media(min-width:900px){.tabs{max-width:876px;margin:12px auto 0}}
 .stk{padding:12px 14px;border-top:1px solid var(--line)}.stk:first-of-type{border-top:0}
-.stk.n1{background:#FFF176}.stk.n2{background:#FFB74D}
+.pi.hlt,.stk tr.hlt td{background:#FFF176}
 .stk .th{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:15px}.stk .th span:last-child{font-weight:600;color:var(--mut);font-size:13px;white-space:nowrap}
 .stk .hl{font-size:13px;color:var(--ink);margin-top:4px;line-height:1.35}
 .stk table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}.stk td{padding:4px 0;vertical-align:top;border-top:1px solid var(--line)}
@@ -343,7 +343,7 @@ html,body,.pi,.pi *{touch-action:manipulation}
 
 <section class="screen" id="s-list"><div class="seg tabs" id="tabs"><button type="button" data-v="prep">Prep</button><button type="button" data-v="tickets">Tickets</button></div><div class="bdw" id="out"></div></section>
 
-<nav class="dock"><span></span><span class="ver" id="verTxt">v1.12 · Dec 12</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><span></span><span class="ver" id="verTxt">v1.13 · Dec 12</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <div class="hint" id="hint" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -396,6 +396,7 @@ async function load(){const today=key(new Date());
     TK=(t.data||[]).filter(o=>!(o.items||[]).some(i=>i&&i.__cancel))}
   ITEMS=(a.data||[]).map(r=>!r.done_at&&r.verified_at?{...r,done_at:r.verified_at,mgr:r.verified_by}:r);STAFF={};(b.data||[]).forEach(x=>STAFF[x.id]=x.name);render()}
 const when=s=>{const d=new Date(s);return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
+const HLRE=/grilled veg|meat (and |& )?(cheese )?tray|fruit tray|\bham\b|pasta salad|salad – pasta|spinach salad|salad – spinach/i;
 const isPz=r=>/^pizza\b/i.test(r.item);
 function renderTk(){const days={};TK.forEach(o=>(days[o.event_date]=days[o.event_date]||[]).push(o));const ks=Object.keys(days).sort();
   if(!ks.length){$('#out').innerHTML='<div class="empty" style="padding:30px 16px">No tickets in the next 7 days.</div>';return}
@@ -406,9 +407,9 @@ function renderTk(){const days={};TK.forEach(o=>(days[o.event_date]=days[o.event
       const its=(o.items||[]).filter(i=>i&&!Object.keys(i).some(x=>x.startsWith('__')));const tl=((o.items||[]).find(i=>i&&i.__ticket)||{}).__ticket||[];
       const d1=tl.findIndex(l=>/^-{5}/.test(l));const head=(d1>0?tl.slice(0,d1):[]).filter((l,i)=>i>0&&!/^(print|required):|^\*{3}|\d+\.\d{2}|\(balance|\*{4}/i.test(l));
       const cold=/cold\s*order/i.test(tl.join(' ')+' '+(o.notes||''));const ca=o.created_at?dk(o.created_at):'',nw=ca===tdy?' n1':ca===yd?' n2':'';
-      return `<div class="stk${nw}"><div class="th"><span>${cold?'❄ ':''}#${esc(o.ticket)} · ${esc(ft(o.event_time))}</span><span>${esc(o.order_type||'')}</span></div>
+      return `<div class="stk"><div class="th"><span>${cold?'❄ ':''}#${esc(o.ticket)} · ${esc(ft(o.event_time))}</span><span>${esc(o.order_type||'')}</span></div>
         ${head.length?`<div class="hl">${head.map(esc).join('<br>')}</div>`:(o.customer?`<div class="hl">${esc(o.customer)}</div>`:'')}${o.notes?`<div class="hl">${esc(o.notes)}</div>`:''}
-        <table>${its.map(i=>`<tr><td class="n">${esc(i.qty??'')}</td><td><b>${esc(i.name||'')}</b>${i.more?' '+esc(i.more):''}${(i.mods||[]).length?`<small>${i.mods.map(m=>'+ '+esc(m)).join('<br>')}</small>`:''}${i.note?`<small>${esc(i.note)}</small>`:''}</td></tr>`).join('')}</table></div>`}).join(''):''}</section>`}).join('')}
+        <table>${its.map(i=>`<tr class="${HLRE.test([i.name,i.more,...(i.mods||[])].join(' '))?'hlt':''}"><td class="n">${esc(i.qty??'')}</td><td><b>${esc(i.name||'')}</b>${i.more?' '+esc(i.more):''}${(i.mods||[]).length?`<small>${i.mods.map(m=>'+ '+esc(m)).join('<br>')}</small>`:''}${i.note?`<small>${esc(i.note)}</small>`:''}</td></tr>`).join('')}</table></div>`}).join(''):''}</section>`}).join('')}
 function render(){document.querySelectorAll('#tabs [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));$('#dockPz').hidden=!me||view!=='prep';if(view==='tickets'){renderTk();return}const days={};ITEMS.filter(r=>!(hidePz&&isPz(r))).forEach(r=>(days[r.prep_date]=days[r.prep_date]||[]).push(r));const ks=Object.keys(days).sort();
   if(!ks.length){$('#out').innerHTML='<div class="empty" style="padding:30px 16px">Nothing to prep yet.</div>';return}
   $('#out').innerHTML=ks.map(k=>{const rs=days[k],nz=rs.filter(r=>!isPz(r)),dn=nz.filter(r=>r.done_at).length,all=dn===nz.length,op=OPEN.has(k);
@@ -416,7 +417,7 @@ function render(){document.querySelectorAll('#tabs [data-v]').forEach(b=>b.setAt
     return `<section class="bday pday ${all?'ok':'no'}"><h3><button type="button" class="dhd" data-day="${k}" aria-expanded="${op}"><span>${esc(lbl)}</span><span class="dcnt">${dn} of ${nz.length} done <span class="car">${op?'▴':'▾'}</span></span></button></h3>${op?rs.map(r=>{
       const sub=r.done_at?`<small>Done by ${esc(r.mgr||STAFF[r.done_by]||'—')} · ${esc(when(r.done_at))}</small>`:(r.assigned_to?`<small>${esc(STAFF[r.assigned_to]||'—')}</small>`:'');
       const ch=r.prev_qty!=null&&r.changed_at?`<small class="ch">Changed from ${esc(r.prev_qty)}</small>`:'';
-      return `<div class="pi${r.done_at?' done':''}" data-row="${r.id}"><div><span class="nm">${esc(r.item)}</span>${sub}${ch}</div><span class="q">${esc(r.qty)}</span><button type="button" class="bx${armed===r.id?' armed':''}" data-bx="${r.id}" aria-label="Mark ${esc(r.item)}">${r.done_at?'✓':''}</button></div>`}).join(''):''}</section>`}).join('')}
+      return `<div class="pi${r.done_at?' done':''}${HLRE.test(r.item)?' hlt':''}" data-row="${r.id}"><div><span class="nm">${esc(r.item)}</span>${sub}${ch}</div><span class="q">${esc(r.qty)}</span><button type="button" class="bx${armed===r.id?' armed':''}" data-bx="${r.id}" aria-label="Mark ${esc(r.item)}">${r.done_at?'✓':''}</button></div>`}).join(''):''}</section>`}).join('')}
 function hint(t){$('#hint').textContent=t;$('#hint').hidden=!t}
 $('#out').addEventListener('click',async e=>{
   const td=e.target.closest('[data-tday]');if(td){const k=td.dataset.tday;TOPEN.has(k)?TOPEN.delete(k):TOPEN.add(k);render();return}
