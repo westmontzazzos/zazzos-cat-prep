@@ -388,7 +388,7 @@ $('#inBtn').addEventListener('click',async()=>{
   const r=await db.from('cat_prep_staff').insert({store:st,name:n,pin_hash:ph}).select('id,name').single();
   if(r.error){$('#err').textContent='Could not connect. Try again.';return}
   me={id:r.data.id,name:r.data.name,store:st};store('catprep-me',me);start()});
-$('#outBtn').addEventListener('click',()=>{me=null;store('catprep-me',null);if(chan){db.removeChannel(chan);chan=null}start()});
+$('#outBtn').addEventListener('click',()=>{if(EMBED){backStep();return}me=null;store('catprep-me',null);if(chan){db.removeChannel(chan);chan=null}start()});
 function start(){$('#err').textContent='';
   if(!me){show('s-in');$('#outBtn').hidden=true;$('#dockPz').hidden=true;$('#verTxt').hidden=false;$('#sub').textContent='Sign in';$('#nm').value='';setSt('');return}
   show('s-list');$('#outBtn').hidden=false;$('#dockPz').hidden=view!=='prep';$('#verTxt').hidden=true;$('#hidePz').checked=hidePz;$('#sub').textContent=me.name+' · '+me.store;load();
@@ -451,6 +451,10 @@ $('#out').addEventListener('click',async e=>{
     const up=r.done_at?{done_at:null,done_by:null,verified_at:null,verified_by:null,updated_at:new Date().toISOString()}:{done_at:new Date().toISOString(),done_by:me.id,updated_at:new Date().toISOString()};
     Object.assign(r,up);render();const{error}=await db.from('cat_prep_items').update(up).eq('id',id);if(error){hint('Not saved. Try again.');setTimeout(()=>hint(''),2500);load()}}
   else lastTap={id,t:now}});
+const NAV=[];
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b&&b.dataset.v!==view)NAV.push(view)},true);
+/* Back button (top right, inside the Darien app): step back one tab, or leave to the Darien home */
+function backStep(){const p=NAV.pop();if(p){view=p;render()}else parent.postMessage({zpExit:1},'*')}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;store('catprep-view',view);render()});
 $('#hidePz').addEventListener('change',()=>{hidePz=$('#hidePz').checked;store('catprep-hidepz',hidePz);render()});
 /* Embedded in the Darien app: ?app=darien&user=NAME -> Darien only, signed in as that person, nothing saved on the device */
@@ -465,7 +469,7 @@ async function bootEmbed(){
   let u=(r.data||[]).find(x=>x.name.toLowerCase()===want);
   if(!u){const ins=await db.from('cat_prep_staff').insert({store:'Darien',name:EMB_USER,pin_hash:await hash('Darien|'+EMB_USER.toLowerCase()+'|2026')}).select('id,name').single();
     if(ins.error){msg('Could not connect. Tap the refresh button to try again.');return}u=ins.data}
-  me={id:u.id,name:u.name,store:'Darien'};start();$('#outBtn').hidden=true}
+  me={id:u.id,name:u.name,store:'Darien'};start();$('#outBtn').textContent='\u2039 Back';$('#outBtn').hidden=false}
 $('#dRef').addEventListener('click',()=>{if(me)load();else if(EMBED)bootEmbed();else start()});
 if(EMBED){me=null;bootEmbed()}else start();
 }
