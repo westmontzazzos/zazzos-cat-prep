@@ -453,8 +453,21 @@ $('#out').addEventListener('click',async e=>{
   else lastTap={id,t:now}});
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;store('catprep-view',view);render()});
 $('#hidePz').addEventListener('change',()=>{hidePz=$('#hidePz').checked;store('catprep-hidepz',hidePz);render()});
-$('#dRef').addEventListener('click',()=>{if(me)load();else start()});
-start();
+/* Embedded in the Darien app: ?app=darien&user=NAME -> Darien only, signed in as that person, nothing saved on the device */
+const QS=new URLSearchParams(location.search),EMBED=QS.get('app')==='darien',EMB_USER=clean(QS.get('user'));
+async function bootEmbed(){
+  const msg=t=>{show('s-in');$('#s-in').innerHTML='<div class="fcard"><b>'+t+'</b></div>'};
+  if(!EMB_USER){msg('Sign in to the app first, then open Catering Prep.');return}
+  st='Darien';
+  const r=await db.from('cat_prep_staff').select('id,name').eq('store','Darien');
+  if(r.error){msg('Could not connect. Tap the refresh button to try again.');return}
+  const ALIAS={ely:'eleazar calero'};const want=(ALIAS[EMB_USER.toLowerCase()]||EMB_USER).toLowerCase();
+  let u=(r.data||[]).find(x=>x.name.toLowerCase()===want);
+  if(!u){const ins=await db.from('cat_prep_staff').insert({store:'Darien',name:EMB_USER,pin_hash:await hash('Darien|'+EMB_USER.toLowerCase()+'|2026')}).select('id,name').single();
+    if(ins.error){msg('Could not connect. Tap the refresh button to try again.');return}u=ins.data}
+  me={id:u.id,name:u.name,store:'Darien'};start();$('#outBtn').hidden=true}
+$('#dRef').addEventListener('click',()=>{if(me)load();else if(EMBED)bootEmbed();else start()});
+if(EMBED){me=null;bootEmbed()}else start();
 }
 </script>
 </body></html>
