@@ -320,6 +320,12 @@ html,body,.pi,.pi *{touch-action:manipulation}
 .stk .hl{font-size:13px;color:var(--ink);margin-top:4px;line-height:1.35}
 .stk table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}.stk td{padding:4px 0;vertical-align:top;border-top:1px solid var(--line)}
 .stk td.n{width:38px;font-family:'DM Mono',monospace;font-weight:500}.stk td small{display:block;color:var(--mut);font-size:12.5px}
+.dock .ver{display:flex;flex-direction:column;line-height:1.35}.dock .ver b{font-weight:500;color:var(--mut)}
+.dockpz{flex-direction:column;gap:0!important;line-height:1.2}.dockpz .row1{display:flex;align-items:center;gap:8px}.dockpz small{font:500 11px 'DM Mono',monospace;color:var(--mut);margin-top:3px}
+#upd{position:fixed;inset:0;z-index:60;background:rgba(13,13,13,.55);display:grid;place-items:center;padding:24px}
+#upd>div{background:#fff;border-radius:16px;box-shadow:var(--sh);width:100%;max-width:340px;padding:22px 20px 18px;text-align:center;border-top:6px solid #E31010}
+#upd h2{margin:0;font:400 30px 'Bebas Neue',sans-serif;letter-spacing:.05em}#upd p{margin:6px 0 18px;font:500 16px 'DM Mono',monospace;color:var(--ink)}
+#upd button{width:100%;min-height:50px;border:0;border-radius:12px;background:#E31010;color:#fff;font:700 16px 'DM Sans',sans-serif}
 </style></head><body>
 <header class="top">
   <div class="hd"><img class="logo" src="zazzos-logo.png" alt="Zazzo's Pizza &amp; Catering"><div><h1 id="ttl">Cat Prep</h1><div class="sub" id="sub">Sign in</div></div></div>
@@ -343,7 +349,7 @@ html,body,.pi,.pi *{touch-action:manipulation}
 
 <section class="screen" id="s-list"><div class="seg tabs" id="tabs"><button type="button" data-v="prep">Prep</button><button type="button" data-v="tickets">Tickets</button></div><div class="bdw" id="out"></div></section>
 
-<nav class="dock"><span></span><span class="ver" id="verTxt">v1.13 · Dec 12</span><label class="chk dockpz" id="dockPz" hidden><input type="checkbox" id="hidePz"> Hide pizzas</label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><span></span><span class="ver" id="verTxt"><b class="openT"></b><span>v1.14 · Dec 13</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <div class="hint" id="hint" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -392,8 +398,8 @@ async function load(){const today=key(new Date());
     db.from('cat_prep_staff').select('id,name').eq('store',me.store)]);
   if(a.error||b.error){$('#out').innerHTML='<div class="empty" style="padding:30px 16px">Could not load. Tap ↻ to try again.</div>';return}
   if(!(b.data||[]).some(x=>x.id===me.id)){me=null;store('catprep-me',null);start();return}
-  {const e=new Date();e.setDate(e.getDate()+6);const t=await db.from('catering_orders').select('id,ticket,event_date,event_time,order_type,customer,notes,items,created_at').eq('location',me.store).gte('event_date',today).lte('event_date',key(e)).order('event_date').order('event_time');
-    TK=(t.data||[]).filter(o=>!(o.items||[]).some(i=>i&&i.__cancel))}
+  {const e=new Date();e.setDate(e.getDate()+6);const t=await db.from('catering_orders').select('id,ticket,event_date,event_time,order_type,customer,notes,items,created_at,updated_at').eq('location',me.store).gte('event_date',today).lte('event_date',key(e)).order('event_date').order('event_time');
+    updPop(t.data,'catprep-upd-ack');TK=(t.data||[]).filter(o=>!(o.items||[]).some(i=>i&&i.__cancel))}
   ITEMS=(a.data||[]).map(r=>!r.done_at&&r.verified_at?{...r,done_at:r.verified_at,mgr:r.verified_by}:r);STAFF={};(b.data||[]).forEach(x=>STAFF[x.id]=x.name);render()}
 const when=s=>{const d=new Date(s);return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
 const HLRE=/grilled veg|meat (and |& )?(cheese )?tray|fruit tray|\bham\b|pasta salad|salad – pasta|spinach salad|salad – spinach/i;
@@ -410,7 +416,19 @@ function renderTk(){const days={};TK.forEach(o=>(days[o.event_date]=days[o.event
       return `<div class="stk"><div class="th"><span>${cold?'❄ ':''}#${esc(o.ticket)} · ${esc(ft(o.event_time))}</span><span>${esc(o.order_type||'')}</span></div>
         ${head.length?`<div class="hl">${head.map(esc).join('<br>')}</div>`:(o.customer?`<div class="hl">${esc(o.customer)}</div>`:'')}${o.notes?`<div class="hl">${esc(o.notes)}</div>`:''}
         <table>${its.map(i=>`<tr class="${HLRE.test([i.name,i.more,...(i.mods||[])].join(' '))?'hlt':''}"><td class="n">${esc(i.qty??'')}</td><td><b>${esc(i.name||'')}</b>${i.more?' '+esc(i.more):''}${(i.mods||[]).length?`<small>${i.mods.map(m=>'+ '+esc(m)).join('<br>')}</small>`:''}${i.note?`<small>${esc(i.note)}</small>`:''}</td></tr>`).join('')}</table></div>`}).join(''):''}</section>`}).join('')}
-function render(){document.querySelectorAll('#tabs [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));$('#dockPz').hidden=!me||view!=='prep';if(view==='tickets'){renderTk();return}const days={};ITEMS.filter(r=>!(hidePz&&isPz(r))).forEach(r=>(days[r.prep_date]=days[r.prep_date]||[]).push(r));const ks=Object.keys(days).sort();
+
+/* open timer + "Updated" pop-up (once per upload, per phone) */
+const OPEN_AT=Date.now();
+const openTxt=()=>{const m=Math.floor((Date.now()-OPEN_AT)/60000),h=Math.floor(m/60);return 'Open '+(h?h+'h '+(m%60)+'m':m+'m')};
+const tickOpen=()=>document.querySelectorAll('.openT').forEach(e=>e.textContent=openTxt());
+setInterval(tickOpen,30000);document.addEventListener('visibilitychange',tickOpen);window.addEventListener('pageshow',tickOpen);tickOpen();
+function lastUpload(rows){const c={};(rows||[]).forEach(r=>{if(!r||!r.updated_at)return;const t=new Date(r.updated_at);if(isNaN(t))return;const k=t.toISOString().slice(0,19);c[k]=(c[k]||0)+1});
+  const ks=Object.keys(c).filter(k=>c[k]>=2).sort();return ks.length?ks[ks.length-1]:null}
+function updPop(rows,key){const u=lastUpload(rows);if(!u||document.getElementById('upd'))return;let seen=null;try{seen=localStorage.getItem(key)}catch(e){}if(seen===u)return;
+  const d=new Date(u+'Z');const txt=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' · '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  document.body.insertAdjacentHTML('beforeend',`<div id="upd" role="dialog" aria-modal="true"><div><h2>Updated</h2><p>${txt}</p><button type="button" id="updOk">Acknowledge</button></div></div>`);
+  document.getElementById('updOk').addEventListener('click',()=>{try{localStorage.setItem(key,u)}catch(e){}document.getElementById('upd').remove()})}
+function render(){document.querySelectorAll('#tabs [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));$('#dockPz').hidden=!me||view!=='prep';$('#verTxt').hidden=!!me&&view==='prep';if(view==='tickets'){renderTk();return}const days={};ITEMS.filter(r=>!(hidePz&&isPz(r))).forEach(r=>(days[r.prep_date]=days[r.prep_date]||[]).push(r));const ks=Object.keys(days).sort();
   if(!ks.length){$('#out').innerHTML='<div class="empty" style="padding:30px 16px">Nothing to prep yet.</div>';return}
   $('#out').innerHTML=ks.map(k=>{const rs=days[k],nz=rs.filter(r=>!isPz(r)),dn=nz.filter(r=>r.done_at).length,all=dn===nz.length,op=OPEN.has(k);
     const lbl=new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
