@@ -114,9 +114,9 @@ input,select,textarea{background:#fff;font-family:'DM Sans',sans-serif}
 .pick{padding:12px 12px 20px;display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
 .pick{grid-template-columns:1fr}
 .pick .tile{aspect-ratio:auto;min-height:118px}
-.tile.cx.alert{animation:cxflash 1s ease-in-out infinite;background:#E31010;border-color:#E31010}
+.tile.cx.alert{background:#E31010;border-color:#E31010}
 .tile.cx.alert b,.tile.cx.alert span,.tile.cx.alert i{color:#fff}
-@keyframes cxflash{0%,100%{background:#E31010}50%{background:#7a0606}}
+
 .tile{aspect-ratio:1;background:#fff;color:var(--ink);border:0;border-radius:14px;box-shadow:var(--sh);padding:16px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:4px;text-align:left}
 .tile.alt{background:#fff}
 .tile:active{transform:scale(.98);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -349,7 +349,7 @@ html,body,.pi,.pi *{touch-action:manipulation}
 
 <section class="screen" id="s-list"><div class="seg tabs" id="tabs"><button type="button" data-v="prep">Prep</button><button type="button" data-v="tickets">Tickets</button></div><div class="bdw" id="out"></div></section>
 
-<nav class="dock"><span></span><span class="ver" id="verTxt"><b class="openT"></b><span>v1.16 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><span></span><span class="ver" id="verTxt"><b class="openT"></b><span>v1.17 · Dec 16</span></span><label class="chk dockpz" id="dockPz" hidden><span class="row1"><input type="checkbox" id="hidePz"> Hide pizzas</span><small class="openT"></small></label><button id="dRef" aria-label="Refresh">↻</button></nav>
 <div class="hint" id="hint" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
