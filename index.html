@@ -321,7 +321,7 @@ html,body,.pi,.pi *{touch-action:manipulation}
 .stk table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}.stk td{padding:4px 0;vertical-align:top;border-top:1px solid var(--line)}
 .stk td.n{width:38px;font-family:'DM Mono',monospace;font-weight:500}.stk td small{display:block;color:var(--mut);font-size:12.5px}
 .dock .ver{display:flex;flex-direction:column;line-height:1.35}.dock .ver b{font-weight:500;color:var(--mut)}
-.dockpz{display:flex;align-items:center;flex-direction:column;gap:0!important;line-height:1.2}.dockpz[hidden]{display:none}.dockpz .row1{display:flex;align-items:center;gap:8px}.pzhit{min-height:40px;padding:0 10px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}.dockpz small{font:500 11px 'DM Mono',monospace;color:var(--mut);margin-top:3px}
+.dockpz{display:flex;align-items:center;flex-direction:column;gap:0!important;line-height:1.2}.dockpz[hidden]{display:none}.pzv{font:500 11px 'DM Mono',monospace;color:var(--mut);white-space:nowrap}.dockpz .row1{display:flex;align-items:center;gap:8px}.pzhit{min-height:40px;padding:0 10px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}.dockpz small{font:500 11px 'DM Mono',monospace;color:var(--mut);margin-top:3px}
 #upd{position:fixed;inset:0;z-index:60;background:rgba(13,13,13,.55);display:grid;place-items:center;padding:24px}
 #upd>div{background:#fff;border-radius:16px;box-shadow:var(--sh);width:100%;max-width:340px;padding:22px 20px 18px;text-align:center;border-top:6px solid #E31010}
 #upd h2{margin:0;font:400 30px 'Bebas Neue',sans-serif;letter-spacing:.05em}#upd p{margin:6px 0 18px;font:500 16px 'DM Mono',monospace;color:var(--ink)}
@@ -350,7 +350,7 @@ html,body,.pi,.pi *{touch-action:manipulation}
 
 <section class="screen" id="s-list"><div class="seg tabs" id="tabs"><button type="button" data-v="prep">Prep</button><button type="button" data-v="tickets">Tickets</button></div><div class="bdw" id="out"></div></section>
 
-<nav class="dock"><span></span><span class="ver" id="verTxt"><b class="openT"></b><span>v1.19 · Dec 18</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="openT"></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><span></span><span class="ver" id="verTxt"><b class="openT"></b><span>v1.20 · Dec 18</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <div class="hint" id="hint" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -438,6 +438,7 @@ function render(){document.querySelectorAll('#tabs [data-v]').forEach(b=>b.setAt
       const sub=r.done_at&&!isPz(r)?`<small>Done by ${esc(r.mgr||STAFF[r.done_by]||'—')} · ${esc(when(r.done_at))}</small>`:(r.assigned_to?`<small>${esc(STAFF[r.assigned_to]||'—')}</small>`:'');
       const ch=r.prev_qty!=null&&r.changed_at?`<small class="ch">Changed from ${esc(r.prev_qty)}</small>`:'';
       return `<div class="pi${r.done_at&&!isPz(r)?' done':''}${HLRE.test(r.item)?' hlt':''}"${isPz(r)?'':` data-row="${r.id}"`}><div><span class="nm">${esc(r.item)}</span>${sub}${ch}</div><span class="q">${esc(r.qty)}</span>${isPz(r)?'<span class="bx nobx"></span>':`<button type="button" class="bx${armed===r.id?' armed':''}" data-bx="${r.id}" aria-label="Mark ${esc(r.item)}">${r.done_at?'✓':''}</button>`}</div>`}).join(''):''}</section>`}).join('')}
+{const v=document.querySelector('#verTxt>span:last-child, #verTxt span');document.querySelectorAll('.vcopy').forEach(e=>e.textContent=v?' · '+v.textContent.trim():'')}
 function hint(t){$('#hint').textContent=t;$('#hint').hidden=!t}
 $('#out').addEventListener('click',async e=>{
   const td=e.target.closest('[data-tday]');if(td){const k=td.dataset.tday;TOPEN.has(k)?TOPEN.delete(k):TOPEN.add(k);render();return}
