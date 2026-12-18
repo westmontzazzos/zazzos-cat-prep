@@ -326,6 +326,7 @@ html,body,.pi,.pi *{touch-action:manipulation}
 #upd>div{background:#fff;border-radius:16px;box-shadow:var(--sh);width:100%;max-width:340px;padding:22px 20px 18px;text-align:center;border-top:6px solid #E31010}
 #upd h2{margin:0;font:400 30px 'Bebas Neue',sans-serif;letter-spacing:.05em}#upd p{margin:6px 0 18px;font:500 16px 'DM Mono',monospace;color:var(--ink)}
 #upd button{width:100%;min-height:50px;border:0;border-radius:12px;background:#E31010;color:#fff;font:700 16px 'DM Sans',sans-serif}
+.bx.nobx{visibility:hidden;pointer-events:none}
 </style></head><body>
 <header class="top">
   <div class="hd"><img class="logo" src="zazzos-logo.png" alt="Zazzo's Pizza &amp; Catering"><div><h1 id="ttl">Cat Prep</h1><div class="sub" id="sub">Sign in</div></div></div>
@@ -349,7 +350,7 @@ html,body,.pi,.pi *{touch-action:manipulation}
 
 <section class="screen" id="s-list"><div class="seg tabs" id="tabs"><button type="button" data-v="prep">Prep</button><button type="button" data-v="tickets">Tickets</button></div><div class="bdw" id="out"></div></section>
 
-<nav class="dock"><span></span><span class="ver" id="verTxt"><b class="openT"></b><span>v1.18 · Dec 18</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="openT"></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><span></span><span class="ver" id="verTxt"><b class="openT"></b><span>v1.19 · Dec 18</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="openT"></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <div class="hint" id="hint" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -434,9 +435,9 @@ function render(){document.querySelectorAll('#tabs [data-v]').forEach(b=>b.setAt
   $('#out').innerHTML=ks.map(k=>{const rs=days[k],nz=rs.filter(r=>!isPz(r)),dn=nz.filter(r=>r.done_at).length,all=dn===nz.length,op=OPEN.has(k);
     const lbl=new Date(k+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
     return `<section class="bday pday ${all?'ok':'no'}"><h3><button type="button" class="dhd" data-day="${k}" aria-expanded="${op}"><span>${esc(lbl)}</span><span class="dcnt">${dn} of ${nz.length} done <span class="car">${op?'▴':'▾'}</span></span></button></h3>${op?rs.map(r=>{
-      const sub=r.done_at?`<small>Done by ${esc(r.mgr||STAFF[r.done_by]||'—')} · ${esc(when(r.done_at))}</small>`:(r.assigned_to?`<small>${esc(STAFF[r.assigned_to]||'—')}</small>`:'');
+      const sub=r.done_at&&!isPz(r)?`<small>Done by ${esc(r.mgr||STAFF[r.done_by]||'—')} · ${esc(when(r.done_at))}</small>`:(r.assigned_to?`<small>${esc(STAFF[r.assigned_to]||'—')}</small>`:'');
       const ch=r.prev_qty!=null&&r.changed_at?`<small class="ch">Changed from ${esc(r.prev_qty)}</small>`:'';
-      return `<div class="pi${r.done_at?' done':''}${HLRE.test(r.item)?' hlt':''}" data-row="${r.id}"><div><span class="nm">${esc(r.item)}</span>${sub}${ch}</div><span class="q">${esc(r.qty)}</span><button type="button" class="bx${armed===r.id?' armed':''}" data-bx="${r.id}" aria-label="Mark ${esc(r.item)}">${r.done_at?'✓':''}</button></div>`}).join(''):''}</section>`}).join('')}
+      return `<div class="pi${r.done_at&&!isPz(r)?' done':''}${HLRE.test(r.item)?' hlt':''}"${isPz(r)?'':` data-row="${r.id}"`}><div><span class="nm">${esc(r.item)}</span>${sub}${ch}</div><span class="q">${esc(r.qty)}</span>${isPz(r)?'<span class="bx nobx"></span>':`<button type="button" class="bx${armed===r.id?' armed':''}" data-bx="${r.id}" aria-label="Mark ${esc(r.item)}">${r.done_at?'✓':''}</button>`}</div>`}).join(''):''}</section>`}).join('')}
 function hint(t){$('#hint').textContent=t;$('#hint').hidden=!t}
 $('#out').addEventListener('click',async e=>{
   const td=e.target.closest('[data-tday]');if(td){const k=td.dataset.tday;TOPEN.has(k)?TOPEN.delete(k):TOPEN.add(k);render();return}
