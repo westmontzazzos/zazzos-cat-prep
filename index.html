@@ -327,6 +327,11 @@ html,body,.pi,.pi *{touch-action:manipulation}
 #upd h2{margin:0;font:400 30px 'Bebas Neue',sans-serif;letter-spacing:.05em}#upd p{margin:6px 0 18px;font:500 16px 'DM Mono',monospace;color:var(--ink)}
 #upd button{width:100%;min-height:50px;border:0;border-radius:12px;background:#E31010;color:#fff;font:700 16px 'DM Sans',sans-serif}
 .bx.nobx{visibility:hidden;pointer-events:none}
+
+/* The page scrolls inside the body, not the phone's window, so the top header and bottom bar stay put on iPhone (also inside the Darien app) */
+html{height:100%;overflow:hidden}
+body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+@media print{html,body{height:auto!important;overflow:visible!important}}
 </style></head><body>
 <header class="top">
   <div class="hd"><img class="logo" src="zazzos-logo.png" alt="Zazzo's Pizza &amp; Catering"><div><h1 id="ttl">Cat Prep</h1><div class="sub" id="sub">Sign in</div></div></div>
@@ -350,7 +355,7 @@ html,body,.pi,.pi *{touch-action:manipulation}
 
 <section class="screen" id="s-list"><div class="seg tabs" id="tabs"><button type="button" data-v="prep">Prep</button><button type="button" data-v="tickets">Tickets</button></div><div class="bdw" id="out"></div></section>
 
-<nav class="dock"><span></span><span class="ver" id="verTxt"><b class="openT"></b><span>v1.20 · Dec 18</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><span></span><span class="ver" id="verTxt"><b class="openT"></b><span>v1.21 · Dec 19</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <div class="hint" id="hint" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
