@@ -355,7 +355,7 @@ body{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:to
 
 <section class="screen" id="s-list"><div class="seg tabs" id="tabs"><button type="button" data-v="prep">Prep</button><button type="button" data-v="tickets">Tickets</button></div><div class="bdw" id="out"></div></section>
 
-<nav class="dock"><span></span><span class="ver" id="verTxt"><b class="openT"></b><span>v1.22 · Dec 20</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
+<nav class="dock"><span></span><span class="ver" id="verTxt"><b class="openT"></b><span>v1.23 · Dec 20</span></span><div class="dockpz" id="dockPz" hidden><label class="chk row1 pzhit"><input type="checkbox" id="hidePz"> Hide pizzas</label><small class="pzv"><span class="openT"></span><span class="vcopy"></span></small></div><button id="dRef" aria-label="Refresh">↻</button></nav>
 <div class="hint" id="hint" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -407,7 +407,7 @@ async function load(){const today=key(new Date());
   {const e=new Date();e.setDate(e.getDate()+6);let t=await db.rpc('cat_prep_tickets',{p_store:me.store,p_from:today,p_to:key(e)});// no-money view of the tickets
     if(t.error)t=await db.from('catering_orders').select('id,ticket,event_date,event_time,order_type,customer,notes,items,created_at,updated_at').eq('location',me.store).gte('event_date',today).lte('event_date',key(e)).order('event_date').order('event_time');
     TK=(t.data||[]).filter(o=>!(o.items||[]).some(i=>i&&i.__cancel))}
-  ITEMS=(a.data||[]).map(r=>/ ❄$/.test(r.qty||'')?{...r,item:r.item+' ❄',qty:r.qty.replace(/ ❄$/,'')}:r).map(r=>!r.done_at&&r.verified_at?{...r,done_at:r.verified_at,mgr:r.verified_by}:r);STAFF={};(b.data||[]).forEach(x=>STAFF[x.id]=x.name);render()}
+  ITEMS=(a.data||[]).map(r=>/ ❄$/.test(r.qty||'')?{...r,item:'❄ '+r.item,qty:r.qty.replace(/ ❄$/,'')}:r).map(r=>!r.done_at&&r.verified_at?{...r,done_at:r.verified_at,mgr:r.verified_by}:r);STAFF={};(b.data||[]).forEach(x=>STAFF[x.id]=x.name);render()}
 const when=s=>{const d=new Date(s);return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
 const HLRE=/grilled veg|meat (and |& )?(cheese )?tray|fruit tray|\bham\b|pasta salad|salad – pasta|spinach salad|salad – spinach/i;
 const isPz=r=>/^(❄\s*)?pizza\b/i.test(r.item);
